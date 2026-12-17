@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkipTube Pro – Pule Anúncios do YouTube Automaticamente</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090b10;
+      --bg-card: #121620;
+      --bg-card-border: #1f2636;
+      --primary-green: #00e676;
+      --primary-green-hover: #00c853;
+      --accent-red: #ff1744;
+      --text-main: #ffffff;
+      --text-muted: #9aa4b8;
+      --gold: #ffd600;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Barra de Urgência no Topo */
+    .top-bar {
+      background: linear-gradient(90deg, #b71c1c, var(--accent-red));
+      color: #fff;
+      text-align: center;
+      padding: 10px 15px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 4px 15px rgba(255, 23, 68, 0.3);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 35px 0 25px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(0, 230, 118, 0.12);
+      color: var(--primary-green);
+      border: 1px solid rgba(0, 230, 118, 0.3);
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.95rem;
+      line-height: 1.2;
+      font-weight: 900;
+      margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+
+    h1 span {
+      color: var(--primary-green);
+    }
+
+    .hero p.subtitle {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+      margin-bottom: 25px;
+    }
+
+    /* Demonstração Interativa Animada */
+    .demo-box {
+      background: #000;
+      border: 2px solid var(--bg-card-border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 28px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phone-screen {
+      background: linear-gradient(135deg, #1a1f2e 0%, #0d1017 100%);
+      border-radius: 12px;
+      height: 210px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid #283147;
+    }
+
+    .video-status {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(0,0,0,0.6);
+      padding: 6px 14px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .skip-btn-sim {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(20, 20, 20, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.4);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .skip-btn-sim.ready {
+      border-color: var(--primary-green);
+      box-shadow: 0 0 15px rgba(0, 230, 118, 0.5);
+    }
+
+    .skip-btn-sim.clicked {
+      background: var(--primary-green);
+      color: #000;
+      transform: scale(0.94);
+    }
+
+    .auto-cursor {
+      position: absolute;
+      bottom: 10px;
+      right: 25px;
+      font-size: 1.6rem;
+      opacity: 0;
+      transform: translate(20px, 20px);
+      transition: all 0.35s ease;
+      pointer-events: none;
+    }
+
+    .auto-cursor.active {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+
+    /* Botão CTA Principal */
+    .cta-btn {
+      display: block;
+      width: 100%;
+      background: linear-gradient(180deg, #00e676 0%, #00b248 100%);
+      color: #04130a;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 1.15rem;
+      padding: 18px 20px;
+      border-radius: 12px;
+      text-align: center;
+      text-transform: uppercase;
+      box-shadow: 0 8px 25px rgba(0, 230, 118, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: pulse 2s infinite;
+    }
+
+    .cta-btn:active {
+      transform: scale(0.98);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.6); }
+      70% { box-shadow: 0 0 0 14px rgba(0, 230, 118, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+    }
+
+    .secure-badges {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Seções Gerais */
+    section {
+      padding: 35px 0;
+      border-top: 1px solid var(--bg-card-border);
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 22px;
+      line-height: 1.25;
+    }
+
+    h2 span {
+      color: var(--primary-green);
+    }
+
+    /* Cards de Dor e Benefícios */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .pain-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.96rem;
+    }
+
+    .pain-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    /* Passos */
+    .step-card {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      padding: 16px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+
+    .step-num {
+      background: var(--primary-green);
+      color: #000;
+      font-weight: 900;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+
+    /* Depoimentos */
+    .review-card {
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .stars {
+      color: var(--gold);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .review-author {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Box de Oferta */
+    .offer-box {
+      background: linear-gradient(180deg, #161d2b 0%, #0e121b 100%);
+      border: 2px solid var(--primary-green);
+      border-radius: 18px;
+      padding: 28px 20px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0, 230, 118, 0.15);
+    }
+
+    .offer-list {
+      text-align: left;
+      list-style: none;
+      margin: 20px 0;
+    }
+
+    .offer-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .old-price {
+      color: var(--text-muted);
+      text-decoration: line-through;
+      font-size: 1rem;
+    }
+
+    .new-price {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: var(--primary-green);
+      line-height: 1.1;
+      margin: 6px 0;
+    }
+
+    .installments {
+      font-size: 0.9rem;
+      color: #fff;
+      margin-bottom: 22px;
+    }
+
+    /* Garantia */
+    .guarantee-box {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background: rgba(255, 214, 0, 0.06);
+      border: 1px solid rgba(255, 214, 0, 0.25);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 25px;
+    }
+
+    .guarantee-icon {
+      font-size: 2.5rem;
+    }
+
+    /* FAQ Accordion */
+    .faq-item {
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .faq-question {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #fff;
+      text-align: left;
+      padding: 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+      padding: 0 16px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .faq-item.active .faq-answer {
+      max-height: 200px;
+      padding-bottom: 16px;
+    }
+
+    .faq-item.active .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    .faq-icon {
+      font-size: 1.3rem;
+      color: var(--primary-green);
+      transition: transform 0.2s;
+    }
+
+    /* Botão Fixo Mobile no Rodapé */
+    .sticky-footer-cta {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(9, 11, 16, 0.95);
+      backdrop-filter: blur(8px);
+      padding: 12px 16px;
+      border-top: 1px solid var(--bg-card-border);
+      z-index: 999;
+      display: none;
+    }
+
+    .sticky-footer-cta .cta-btn {
+      padding: 14px;
+      font-size: 1rem;
+      animation: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px 20px 90px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      border-top: 1px solid var(--bg-card-border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Escassez -->
+  <div class="top-bar">
+    ⚡ PROMOÇÃO DE LANÇAMENTO TERMINA EM: <span id="timer">14:59</span>
+  </div>
+
+  <!-- Hero Section -->
+  <div class="container">
+    <header class="hero">
+      <div class="badge">📱 Exclusivo para Android • Sem Mensalidade</div>
+      <h1>Chega de Parar Tudo Só Para Clicar em <span>"Pular Anúncio"</span>!</h1>
+      <p class="subtitle">
+        Conheça o <strong>SkipTube Pro</strong>: o aplicativo inteligente que detecta o exato milésimo de segundo em que o botão libera no YouTube e <strong>clica sozinho para você</strong>.
+      </p>
+
+      <!-- Simulador Visual do Auto-Click -->
+      <div class="demo-box">
+        <div class="phone-screen">
+          <div class="video-status" id="sim-status">📺 Anúncio rodando... aguarde</div>
+          <div class="skip-btn-sim" id="sim-btn">Pular em 5s</div>
+          <div class="auto-cursor" id="sim-cursor">👆</div>
+        </div>
+      </div>
+
+      <a href="#oferta" class="cta-btn">QUERO PULAR ANÚNCIOS SOZINHO</a>
+      <div class="secure-badges">
+        <span>🔒 Compra 100% Segura</span>
+        <span>⚡ Acesso Imediato</span>
+        <span>✅ Pagamento Único</span>
+      </div>
+    </header>
+
+    <!-- Seção de Identificação / Dor -->
+    <section>
+      <h2>Você já passou por <span>alguma dessas situações?</span></h2>
+      <div class="card">
+        <div class="pain-item">
+          <span class="pain-icon">🚿</span>
+          <div><strong>Tomando banho ou lavando louça</strong> ouvindo sua playlist e começa um anúncio de 4 minutos que não acaba nunca.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="pain-item">
+          <span class="pain-icon">🚗</span>
+          <div><strong>Dirigindo no trânsito</strong> e tendo que arriscar tirar a atenção da pista só para apertar a tela do celular.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="pain-item">
+          <span class="pain-icon">🛏️</span>
+          <div><strong>Deitado confortável na cama ou sofá</strong> com o celular no suporte, obrigado a esticar o braço a cada 5 minutos.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Como Funciona -->
+    <section>
+      <h2>Como o <span>SkipTube Pro</span> funciona?</h2>
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div>
+          <strong>Instale em 1 Minuto</strong>
+          <p style="font-size: 0.9rem; color: var(--text-muted);">Baixe o app no seu Android seguindo nosso vídeo-tutorial rápido e simples.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div>
+          <strong>Ative com 1 Toque</strong>
+          <p style="font-size: 0.9rem; color: var(--text-muted);">Ligue a chave do assistente inteligente e abra o YouTube normalmente.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div>
+          <strong>Esqueça o Botão de Pular</strong>
+          <p style="font-size: 0.9rem; color: var(--text-muted);">Assim que o botão oficial aparecer, o app clica nele automaticamente sem travar nada.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Por que não trava -->
+    <section>
+      <h2>Por que ele é <span>melhor que bloqueadores?</span></h2>
+      <div class="card" style="border-left: 4px solid var(--primary-green);">
+        <p style="font-size: 0.95rem;">
+          Bloqueadores piratas deixam o YouTube lento, causam tela preta e dão avisos de bloqueio. O <strong>SkipTube Pro</strong> não modifica o YouTube: ele funciona como um <strong>Auto-Click de Acessibilidade</strong> que simula o toque real do seu dedo no instante em que o botão é liberado. <strong>Zero travamentos!</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- Prova Social -->
+    <section>
+      <h2>Quem já usa <span>não vive mais sem:</span></h2>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <p style="font-size: 0.92rem;">"Uso todo dia no suporte do carro enquanto faço entregas. Salvou demais, não preciso mais ficar encostando na tela dirigindo!"</p>
+        <div class="review-author">Carlos Eduardo M. • São Paulo, SP</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <p style="font-size: 0.92rem;">"Instalei no celular que deixo pro meu filho assistir desenho. Acabou aquela gritaria dele me chamando toda hora pra pular propaganda."</p>
+        <div class="review-author">Mariana S. • Belo Horizonte, MG</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <p style="font-size: 0.92rem;">"Super leve, não gasta bateria e pula no milésimo de segundo. Vale cada centavo, ainda mais sendo pagamento único."</p>
+        <div class="review-author">Rafael T. • Curitiba, PR</div>
+      </div>
+    </section>
+
+    <!-- Oferta Irresistível -->
+    <section id="oferta">
+      <div class="offer-box">
+        <div class="badge" style="margin-bottom: 10px;">🔥 OFERTA ESPECIAL POR TEMPO LIMITADO</div>
+        <h2 style="margin-bottom: 5px;">Acesso Vitalício ao <span>SkipTube Pro</span></h2>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">Pague apenas uma vez e use para sempre</p>
+
+        <ul class="offer-list">
+          <li>✅ <strong>Aplicativo SkipTube Pro (Android)</strong></li>
+          <li>✅ <strong>Pulo Automático Ultra-Rápido</strong></li>
+          <li>✅ <strong>Vídeo-Aula de Instalação Passo a Passo</strong></li>
+          <li>✅ <strong>Atualizações Gratuitas Inclusas</strong></li>
+          <li>✅ <strong>Suporte Direto via WhatsApp/E-mail</strong></li>
+        </ul>
+
+        <div class="old-price">De R$ 67,00 por apenas:</div>
+        <div class="new-price">R$ 14,99</div>
+        <div class="installments">ou em até <strong>4x de R$ 5,45</strong> no cartão</div>
+
+        <a href="https://pay.hotmart.com/F109037052F" class="cta-btn">BAIXAR AGORA COM DESCONTO</a>
+
+        <div class="secure-badges" style="margin-top: 15px;">
+          <span>💳 Pix, Cartão ou Boleto</span>
+          <span>📩 Entrega no E-mail</span>
+        </div>
+      </div>
+
+      <!-- Garantia -->
+      <div class="guarantee-box">
+        <div class="guarantee-icon">🛡️</div>
+        <div>
+          <strong style="color: var(--gold); font-size: 1rem;">Risco Zero: Garantia de 7 Dias</strong>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+            Teste o aplicativo no seu celular por 7 dias. Se não funcionar como prometido ou se você não gostar, devolvemos 100% do seu dinheiro sem perguntas.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Perguntas Frequentes -->
+    <section>
+      <h2>Perguntas <span>Frequentes</span></h2>
+
+      <div class="faq-item">
+        <button class="faq-question">Funciona em qualquer celular? <span class="faq-icon">+</span></button>
+        <div class="faq-answer">O aplicativo é compatível com smartphones e tablets com sistema Android (versão 7.0 ou superior). Não funciona em iPhone (iOS).</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">Preciso pagar mensalidade? <span class="faq-icon">+</span></button>
+        <div class="faq-answer">Não! O pagamento é único. Você paga apenas uma vez e tem acesso vitalício ao aplicativo e às atualizações.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">É difícil de instalar e configurar? <span class="faq-icon">+</span></button>
+        <div class="faq-answer">De forma alguma. Junto com o app você recebe um vídeo curto de menos de 2 minutos mostrando exatamente onde clicar para ativar.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">Como recebo o aplicativo após comprar? <span class="faq-icon">+</span></button>
+        <div class="faq-answer">Assim que o pagamento for aprovado (no Pix ou Cartão é na hora), você recebe automaticamente no seu e-mail o acesso à área de membros da Hotmart para baixar.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- CTA Flutuante no Rodapé (Aparece ao rolar a página) -->
+  <div class="sticky-footer-cta" id="stickyCta">
+    <a href="https://pay.hotmart.com/F109037052F" class="cta-btn">GARANTIR ACESSO POR R$ 14,99</a>
+  </div>
+
+  <footer>
+    <p><strong>SkipTube Pro</strong> • Todos os direitos reservados © 2026</p>
+    <p style="margin-top: 8px; opacity: 0.7;">
+      Aviso Legal: Este produto é uma ferramenta independente de automação de cliques e acessibilidade para dispositivos Android, não possuindo vínculo, patrocínio ou afiliação oficial com o Google LLC ou YouTube.
+    </p>
+  </footer>
+
+  <script>
+    // 1. Cronômetro regressivo de urgência (15 minutos)
+    let timeInSeconds = 14 * 60 + 59;
+    const timerEl = document.getElementById('timer');
+    setInterval(() => {
+      if (timeInSeconds <= 0) timeInSeconds = 14 * 60 + 59;
+      timeInSeconds--;
+      const mins = String(Math.floor(timeInSeconds / 60)).padStart(2, '0');
+      const secs = String(timeInSeconds % 60).padStart(2, '0');
+      timerEl.textContent = `${mins}:${secs}`;
+    }, 1000);
+
+    // 2. Simulador Interativo do Auto-Click na Hero
+    const simStatus = document.getElementById('sim-status');
+    const simBtn = document.getElementById('sim-btn');
+    const simCursor = document.getElementById('sim-cursor');
+
+    function runSimulation() {
+      let count = 3;
+      simBtn.classList.remove('ready', 'clicked');
+      simCursor.classList.remove('active');
+      simStatus.textContent = '📺 Anúncio rodando...';
+      simStatus.style.color = '#fff';
+      simBtn.textContent = `Pular em ${count}s`;
+
+      const countdown = setInterval(() => {
+        count--;
+        if (count > 0) {
+          simBtn.textContent = `Pular em ${count}s`;
+        } else {
+          clearInterval(countdown);
+          // Botão liberado
+          simBtn.textContent = 'Pular Anúncio ▶|';
+          simBtn.classList.add('ready');
+
+          // Auto-click entra em ação após 400ms
+          setTimeout(() => {
+            simCursor.classList.add('active');
+            setTimeout(() => {
+              simBtn.classList.add('clicked');
+              simStatus.textContent = '✅ Anúncio Pulado Automaticamente!';
+              simStatus.style.color = '#00e676';
+            }, 250);
+          }, 400);
+
+          // Reinicia o ciclo
+          setTimeout(runSimulation, 3200);
+        }
+      }, 900);
+    }
+    runSimulation();
+
+    // 3. Accordion do FAQ
+    document.querySelectorAll('.faq-question').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.parentElement;
+        item.classList.toggle('active');
+      });
+    });
+
+    // 4. Mostrar botão fixo no rodapé ao rolar a página
+    const stickyCta = document.getElementById('stickyCta');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 450) {
+        stickyCta.style.display = 'block';
+      } else {
+        stickyCta.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
